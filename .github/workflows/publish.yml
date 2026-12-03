@@ -1,0 +1,67 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.repository == 'girapphe/memostem-dsh-plugin' && github.event.created
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: Validate release tag and pack
+        id: pack
+        shell: bash
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || {
+            echo 'The release commit must be on main.' >&2
+            exit 1
+          }
+
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const { name, version, private: isPrivate } = JSON.parse(readFileSync("package.json", "utf8"));
+            if (name !== "@girapphe/dsh-plugin-memostem" || isPrivate) {
+              throw new Error("Expected the public @girapphe/dsh-plugin-memostem package.");
+            }
+            if (!/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(version) ||
+                process.env.GITHUB_REF !== `refs/tags/v${version}`) {
+              throw new Error("The release tag must match the stable version in package.json.");
+            }
+          '
+
+          pack_dir=$(mktemp -d "$RUNNER_TEMP/npm-pack.XXXXXXXX")
+          npm pack --ignore-scripts --pack-destination "$pack_dir"
+          tarball="$pack_dir/girapphe-dsh-plugin-memostem-${GITHUB_REF#refs/tags/v}.tgz"
+
+          # Match the published files allowlist and reject extra or missing entries.
+          git ls-files -- LICENSE README.md package.json index.js skill.js cordis.patch.yml skills/ |
+            sed 's|^|package/|' | LC_ALL=C sort > "$pack_dir/expected.txt"
+          tar -tzf "$tarball" | LC_ALL=C sort > "$pack_dir/actual.txt"
+          diff -u "$pack_dir/expected.txt" "$pack_dir/actual.txt"
+          tar -xOzf "$tarball" package/package.json | cmp package.json -
+
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+
+      - name: Publish verified tarball
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: npm publish "$TARBALL" --access public --ignore-scripts

@@ -11,11 +11,28 @@ jobs:
   publish:
     if: github.repository == 'girapphe/memostem-dsh-plugin' && github.event.created
     runs-on: ubuntu-latest
+    environment: npm-publish
     permissions:
       contents: read
       id-token: write
 
     steps:
+      - name: Verify publishing environment protections
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --max-time 15 \
+            --header 'Accept: application/vnd.github+json' \
+            --header 'X-GitHub-Api-Version: 2026-03-10' \
+            https://api.github.com/repos/girapphe/memostem-dsh-plugin/environments/npm-publish |
+            jq -e '
+              .name == "npm-publish" and
+              .deployment_branch_policy.custom_branch_policies == true and
+              any(.protection_rules[]?; .type == "required_reviewers" and (.reviewers | length) > 0)
+            ' >/dev/null || {
+              echo 'Verify the publishing environment settings in .github/RELEASING.md.' >&2
+              exit 1
+            }
+
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0

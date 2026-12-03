@@ -1,0 +1,3 @@
+- insert:
+    - id: memostem-diag
+      name: ./diag.js

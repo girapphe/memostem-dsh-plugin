@@ -1,0 +1,8 @@
+# Layer applied when a dsh profile lists this bundle.
+# `memostem` needs ctx.mcpManager (web/desktop profiles); `memostem-skill`
+# needs ctx.skills (every profile). A row whose service is missing stays inactive.
+- insert:
+    - id: memostem
+      name: '@girapphe/dsh-plugin-memostem'
+    - id: memostem-skill
+      name: '@girapphe/dsh-plugin-memostem/skill'

@@ -1,0 +1,116 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.repository == 'girapphe/memostem-dsh-plugin' && github.event.created
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Verify publishing environment protections
+        shell: bash
+        env:
+          EXPECTED_REVIEWER_ID: ${{ vars.NPM_RELEASE_REVIEWER_ID }}
+        run: |
+          policy_dir=$(mktemp -d)
+          trap 'rm -rf "$policy_dir"' EXIT
+          environment_url=https://api.github.com/repos/girapphe/memostem-dsh-plugin/environments/npm-publish
+
+          read_policy() {
+            local status
+            status=$(curl --fail --silent --show-error --max-time 15 \
+              --header 'Accept: application/vnd.github+json' \
+              --header 'X-GitHub-Api-Version: 2026-03-10' \
+              --dump-header "$policy_dir/headers" --output "$policy_dir/body" \
+              --write-out '%{http_code}' "$1") &&
+              [[ "$status" == 200 ]] &&
+              awk 'tolower($0) ~ /^link:/ { paginated = 1 } END { exit paginated }' "$policy_dir/headers"
+          }
+
+          if [[ "$EXPECTED_REVIEWER_ID" =~ ^[1-9][0-9]*$ ]] &&
+            read_policy "$environment_url" &&
+            jq -se --arg reviewer_id "$EXPECTED_REVIEWER_ID" '
+              def matches_reviewer_rule:
+                .prevent_self_review == false and
+                (.reviewers | type == "array" and length == 1) and
+                (.reviewers[0] | .type == "User" and
+                  (.reviewer.id | type == "number" and tostring == $reviewer_id));
+
+              length == 1 and (.[0] |
+                .name == "npm-publish" and .can_admins_bypass == false and
+                (.deployment_branch_policy | .protected_branches == false and .custom_branch_policies == true) and
+                (.protection_rules | type == "array" and
+                  (map(select(.type == "required_reviewers")) | length == 1 and
+                    (.[0] | matches_reviewer_rule))))
+            ' "$policy_dir/body" >/dev/null &&
+            read_policy "$environment_url/deployment-branch-policies?per_page=100&page=1" &&
+            jq -se '
+              length == 1 and (.[0] | .total_count == 1 and
+                (.branch_policies | type == "array" and length == 1 and
+                  (.[0] | .type == "tag" and .name == "v[0-9]*.[0-9]*.[0-9]*")))
+            ' "$policy_dir/body" >/dev/null; then
+            exit 0
+          fi
+
+          echo 'Could not verify the exact publishing policy. See .github/RELEASING.md.' >&2
+          exit 1
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: Validate release tag and pack
+        id: pack
+        shell: bash
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || {
+            echo 'The release commit must be on main.' >&2
+            exit 1
+          }
+
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const { name, version, private: isPrivate } = JSON.parse(readFileSync("package.json", "utf8"));
+            if (name !== "@girapphe/dsh-plugin-memostem" || isPrivate) {
+              throw new Error("Expected the public @girapphe/dsh-plugin-memostem package.");
+            }
+            if (!/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(version) ||
+                process.env.GITHUB_REF !== `refs/tags/v${version}`) {
+              throw new Error("The release tag must match the stable version in package.json.");
+            }
+          '
+
+          pack_dir=$(mktemp -d "$RUNNER_TEMP/npm-pack.XXXXXXXX")
+          npm pack --ignore-scripts --pack-destination "$pack_dir"
+          tarball="$pack_dir/girapphe-dsh-plugin-memostem-${GITHUB_REF#refs/tags/v}.tgz"
+
+          # Match the published files allowlist and reject extra or missing entries.
+          git ls-files -- LICENSE README.md package.json index.js skill.js cordis.patch.yml skills/ |
+            sed 's|^|package/|' | LC_ALL=C sort > "$pack_dir/expected.txt"
+          tar -tzf "$tarball" | LC_ALL=C sort > "$pack_dir/actual.txt"
+          diff -u "$pack_dir/expected.txt" "$pack_dir/actual.txt"
+          tar -xOzf "$tarball" package/package.json | cmp package.json -
+
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+
+      - name: Publish verified tarball
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: npm publish "$TARBALL" --access public --ignore-scripts

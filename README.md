@@ -30,7 +30,7 @@ The package is plain JavaScript with no build step and no dependencies, so it ne
 
 ## Token setup
 
-1. Sign in at <https://www.memostem.com>, open **Settings → MCP connections**, and create a token. Select the scopes you need:
+1. Sign in at <https://www.memostem.com>, open **Settings → AI connections → Developer advanced settings**, enter a connection label, and click **Create token**. The new token is shown only once, so copy it right away. Select the scopes you need (`knowledge:drafts:create` is checked by default):
    - `knowledge:context:read`: read and search your approved knowledge (`list_knowledge_catalog`, `search_knowledge`, `get_knowledge_context`, …)
    - `knowledge:drafts:create`: create private, pending drafts (the default scope)
    - `knowledge:drafts:status`: check submitted draft batches

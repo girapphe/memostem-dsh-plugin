@@ -10,7 +10,7 @@
 export const name = 'memostem'
 export const inject = ['mcpManager']
 
-export const DEFAULT_URL = 'https://www.memostem.com/api/mcp'
+export const DEFAULT_URL = 'https://mcp.memostem.com/mcp'
 
 /**
  * @param {import('@deepseek-ai/cordis').Context} ctx

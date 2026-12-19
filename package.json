@@ -1,10 +1,13 @@
 {
   "name": "@girapphe/dsh-plugin-memostem",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MemoStem MCP server and skill for DeepSeek Harness (dsh). Experimental.",
   "keywords": ["dsh-plugin", "dsh", "memostem", "mcp", "deepseek-harness", "skill"],
   "type": "module",
   "main": "./index.js",
+  "scripts": {
+    "test": "node --test test/load.test.js"
+  },
   "exports": {
     ".": "./index.js",
     "./skill": "./skill.js",

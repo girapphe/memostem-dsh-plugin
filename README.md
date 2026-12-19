@@ -6,7 +6,7 @@ This is a [DeepSeek Harness (dsh)](https://www.npmjs.com/package/@deepseek-ai/ds
 
 | Row | Module | Needs | What it does |
 |---|---|---|---|
-| `memostem` | `index.js` | `ctx.mcpManager` | Registers the remote MemoStem MCP server (`streamable-http`, `https://www.memostem.com/api/mcp`) with `Authorization: Bearer ${credential:MEMOSTEM_MCP_TOKEN}` |
+| `memostem` | `index.js` | `ctx.mcpManager` | Registers the remote MemoStem MCP server (`streamable-http`, `https://mcp.memostem.com/mcp`) with `Authorization: Bearer ${credential:MEMOSTEM_MCP_TOKEN}` |
 | `memostem-skill` | `skill.js` | `ctx.skills` | Provides the `memostem` skill (`skills/memostem/`) |
 
 The MCP manager is mounted only by profiles built on `@deepseek-ai/dsh-web-app`, such as the shipped `web` profile and Desktop. In other profiles, such as `headless`, only the skill row activates.
@@ -31,7 +31,7 @@ The package is plain JavaScript with no build step and no dependencies, so it ne
 ## Token setup
 
 1. Sign in at <https://www.memostem.com>, open **Settings → AI connections → Developer advanced settings**, enter a connection label, and click **Create token**. The new token is shown only once, so copy it right away. Select the scopes you need (`knowledge:drafts:create` is checked by default):
-   - `knowledge:context:read`: read and search your approved knowledge (`list_knowledge_catalog`, `search_knowledge`, `get_knowledge_context`, …)
+   - `knowledge:context:read`: read, search, and browse your approved knowledge (`list_knowledge_catalog`, `search_knowledge`, `get_knowledge_context`, `browse_memostem_cards`, …). It is unchecked by default, so select it for any retrieval task.
    - `knowledge:drafts:create`: create private, pending drafts (the default scope)
    - `knowledge:drafts:status`: check submitted draft batches
 2. Store the token as the dsh credential `MEMOSTEM_MCP_TOKEN`. Use one of these places, listed from highest priority to lowest:
@@ -68,17 +68,27 @@ Then, in the web UI, ask the agent to "check my MemoStem connection". This calls
 
 ## Endpoint
 
-`https://www.memostem.com/api/mcp` is the canonical resource. It is also the `resource` in MemoStem's OAuth protected-resource metadata, and it is the URL used in `server.json` and every host manifest. `https://mcp.memostem.com/api/mcp` is an alias on the same deployment. To use a different endpoint, override the row's config in your profile `cordis.patch.yml`:
+The default is `https://mcp.memostem.com/mcp`, the canonical production endpoint. It is the `url` in upstream `server.json`, the endpoint in `docs/mcp.md`, and the `resource` in its OAuth protected-resource metadata. Upstream `docs/mcp.md` documents personal tokens on this URL with `Authorization: Bearer …`. An unauthenticated `tools/list` returns the same tools from both endpoints, and both reject an invalid bearer token with the same `401` challenge.
+
+Releases up to 0.1.0 used `https://www.memostem.com/api/mcp`. That URL is still served by the same deployment and advertises the same scopes. To keep using it, or to use any other endpoint, override the row's config in your profile `cordis.patch.yml`:
 
 ```yaml
 - id: memostem
   config:
-    url: https://mcp.memostem.com/api/mcp
+    url: https://www.memostem.com/api/mcp
 ```
 
 ## Skill source
 
-`skills/memostem/` is copied from `girapphe/memostem-plugins` at `plugins/memostem/skills/memostem` (commit `086a767`). The only addition is a "DSH host notes" section about token auth. `agents/openai.yaml` is omitted because it is specific to ChatGPT. Keep this copy in sync with upstream manually.
+`skills/memostem/` is copied from `girapphe/memostem-plugins` at `plugins/memostem/skills/memostem` (commit `bce21fd`). The only addition is a "DSH host notes" section about token auth. `agents/openai.yaml` is omitted because it is specific to ChatGPT. Keep this copy in sync with upstream manually.
+
+## Development checks
+
+```sh
+npm test   # node --check on every module, plus a load test for index.js, skill.js, and the skill files
+```
+
+The test uses stub services and makes no network calls.
 
 ## Known limitations
 

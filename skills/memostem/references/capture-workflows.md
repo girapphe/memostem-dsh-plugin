@@ -62,8 +62,9 @@ for My Knowledge and Inbox. Report only the destinations, counts, and
 links you receive. When the host relays counts and links without titles,
 keep the report at that level. If you receive no confirmed outcome, direct
 the person to the picker’s save result. To manage cards, the person can use
-the receipt’s **Delete** and **Restore to My Knowledge** actions or open the
-returned web receipt.
+the receipt’s **Delete** and restore actions (**Restore to My Knowledge** in
+the direct-save receipt, otherwise **Add back**) or open the returned web
+receipt.
 The app-only `change_memostem_saved_card` tool is reserved for those receipt
 actions.
 
@@ -129,8 +130,9 @@ After consent and a successful connection check, call
   `central_question`, `summary`, `topic`, `tags`, `bundle_schema_version: 1`,
   and `structured_content` with a `type` matching `knowledge_type`. Use distinct
   `client_bundle_id` values. Do not invent fields such as `front` or `back`.
-- Set `provider` to the actual host (`other` for Codex, Kimi and Grok; `chatgpt`,
-  `claude`, or `gemini` for those hosts). Generate one opaque `request_id` for
+- Set `provider` to the actual host (`chatgpt`, `claude` for Claude and Claude
+  Code, or `gemini`; `other` for every other host, including Codex, Cursor,
+  Kimi, and Grok). The schema accepts no other value. Generate one opaque `request_id` for
   this logical save operation and retain it together with the exact payload for
   retries. Use `provenance.type: "current_conversation"` and an opaque
   `conversation_ref` for this conversation; generate an opaque reference if the

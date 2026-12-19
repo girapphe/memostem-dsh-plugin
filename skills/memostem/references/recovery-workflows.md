@@ -26,13 +26,15 @@ save. Follow live tool schemas; do not invent an approval or recovery tool.
 
 | Observed result | Next action |
 | --- | --- |
-| Tool missing from the host | Explain how to reload or connect the installed plugin; state that no save was confirmed. |
-| OAuth absent or expired | Use the host's login/reconsent flow, then check the required scope again. Never request tokens or codes in chat. |
+| Tool missing from the host | Explain how to reload or connect the plugin; state that no save was confirmed. |
+| OAuth absent or expired | Use the host's sign-in or reconsent flow, then check the required scope again. Never request tokens or codes in chat. |
 | Creation timed out or its response is missing | Retry only the same provider, request ID, and unchanged payload. If the original payload or ID is unavailable, stop the retry and explain the uncertainty. |
 | Picker confirmation is uncertain | Point the person to the picker’s save result and the same-selection retry it offers. Keep the original operation in the picker. |
 | The picker offers **Add … selected to MemoStem** or **Save … selected to Inbox** | Let the person use the displayed action to save to Inbox. Use the confirmed Inbox link once available. |
 | `created` is false | Report the existing batch and its confirmed current locations. |
 | Count differs from the selected count or response has `isError` | Report the inconsistency and what is actually confirmed. Do not invent missing drafts or retry a modified selection automatically. |
+| The result says the Free plan card limit was reached | Say that nothing new was saved and existing cards are kept. Share the returned upgrade link. Do not retry with a new request ID or move the selection to the guest shelf. Picker cards with reason `limit` wait in Inbox. |
+| Guest save reports `account_required` | Report `accepted_bundle_count` (it may be 0) and that the shelf is full. Offer to connect and claim the same shelf; do not start a new shelf without the person's approval. |
 | A proposed merge target has a stale version | Refresh only the selected context and let the person review the revised proposal; do not guess a replacement target or claim a merge happened. |
 
 If the call has `isError`, authentication fails, the result is missing, or the

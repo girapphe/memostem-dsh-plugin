@@ -1,11 +1,11 @@
 ---
 name: "memostem"
-description: "Use when the user wants to get started with MemoStem, connect an account, save selected general knowledge, find, reuse or study their knowledge, check a submitted draft batch, recover an uncertain save, or the current conversation produces a teachable idea worth offering to keep; use a private guest shelf before account connection or owner-scoped tools after OAuth, always with specific consent."
+description: "Use when the current conversation produces a teachable general idea worth offering to keep, or the user asks to save selected general knowledge, find, study or reuse their MemoStem knowledge, get started, connect an account, check a submitted draft batch, or recover an uncertain save; use a private guest shelf before account connection or owner-scoped tools after OAuth, always with specific consent."
 metadata:
   short-description: "Save, review, and reuse knowledge with MemoStem"
 ---
 
-<!-- Copied from girapphe/memostem-plugins plugins/memostem/skills/memostem (commit 086a767).
+<!-- Copied from girapphe/memostem-plugins plugins/memostem/skills/memostem (commit bce21fd).
      Only this "DSH host notes" section is added; keep the rest in sync with upstream. -->
 
 ## DSH host notes (experimental wrapper)
@@ -13,12 +13,15 @@ metadata:
 In DeepSeek Harness (dsh) the MemoStem MCP server is registered by the
 `@girapphe/dsh-plugin-memostem` package and authenticates with the person's
 MemoStem MCP access token (credential `MEMOSTEM_MCP_TOKEN`). dsh has no host
-OAuth flow, so wherever this skill says "use the host's OAuth flow", instead
-tell the person to issue an MCP token in MemoStem settings and save it as the
-dsh credential `MEMOSTEM_MCP_TOKEN`. Never ask the person to paste the token
-into the conversation, and never echo, log, or store it. When the MemoStem
-tools are absent or the connection check reports no account, say the token is
-missing, expired, or lacks the needed scope rather than retrying.
+OAuth flow, so wherever this skill says to use `connect_memostem`, the host's
+OAuth, sign-in, or reconsent flow, instead tell the person to issue an MCP
+token with the needed scopes in MemoStem settings and save it as the dsh
+credential `MEMOSTEM_MCP_TOKEN`. Never ask the person to paste the token into
+the conversation, and never echo, log, or store it. When the MemoStem tools
+are absent, a tool returns an authorization error, or the connection check
+reports `status: "guest"` or lacks a needed scope, say the token is missing,
+expired, revoked, or lacks that scope rather than retrying. Use
+`provider: "other"` for saves from dsh.
 
 # MemoStem
 
@@ -244,7 +247,8 @@ can put eligible checked cards in My Knowledge. With direct save disabled,
 Chat saves through the create tools put new drafts in Inbox. Never call either
 app-only tool yourself. The picker calls
 `confirm_knowledge_bundle_selection` on the person’s save and the receipt
-calls `change_memostem_saved_card` on their Delete or Restore to My Knowledge action.
+calls `change_memostem_saved_card` on their Delete or restore action
+(**Restore to My Knowledge** in the direct-save receipt, otherwise **Add back**).
 In a text-only host, follow the consented creation path.
 
 ## Connection, guest shelf, and account rules
@@ -255,6 +259,9 @@ These hard rules apply on every path. The linked guides hold the full protocol.
   `check_memostem_connection` with `{}` and require `status: "connected"` with
   `knowledge:drafts:create` in `granted_scopes`. Installation, a setup link, a
   tool listing, or an open browser tab is not a successful connection test.
+  `status: "guest"` with empty `granted_scopes` means no account is connected:
+  the guest shelf still works, and account features need the person to agree
+  to connect through `connect_memostem` or the host OAuth flow first.
   If the check returns `reconnect_pending`, show the returned `reconnect_url`
   and ask the person to click **Allow** in MemoStem Settings before retrying.
   Follow [verify the plugin connection](references/connection-workflows.md#verify-the-plugin-connection)
@@ -264,8 +271,8 @@ These hard rules apply on every path. The linked guides hold the full protocol.
   replace plugin capture with browser form entry, a direct database write, or
   an invented tool result.
 - **Guest shelf.** For an unconnected client, do not require OAuth before guest
-  capture; an anonymous authorization challenge from `check_memostem_connection`
-  is not proof that guest capture failed. Follow the
+  capture; a `guest` status or an authorization challenge from
+  `check_memostem_connection` is not proof that guest capture failed. Follow the
   [guest shelf guide](references/guest-shelf-workflows.md). Keep the returned
   `workspace_token` private: never quote, summarize, log, display, or put it in
   a URL. Share only the `review_url`. Never call a guest card approved or saved
@@ -274,6 +281,11 @@ These hard rules apply on every path. The linked guides hold the full protocol.
 - **Starting or connecting is not consent.** `start_memostem`,
   `connect_memostem`, a completed OAuth page, a welcome view, or a topic list
   never supplies capture consent and never saves or approves a card.
+- **Name buttons as the person sees them.** Bold button names in this skill
+  are the English labels. MemoStem pages and the picker follow the person's
+  display language, so in another language describe the button by its action
+  and place (for example, the allow button next to the highlighted connection)
+  instead of quoting the English label or inventing a translation.
 - **Previews are not saves.** `validate_knowledge_bundle`,
   `preview_knowledge_bundle`, and `review_knowledge_bundle_candidates` save
   nothing and do not authorize a later save.
@@ -344,12 +356,15 @@ Use `destinations` for current card locations when available. Report the
 returned `bundle_count` (or `draft_count` for `create_card_drafts`) and
 `review_url`.
 New drafts stay private and pending in Inbox until approval. Replays can
-report a different current location. For an older pending-only result, give
-the confirmed count and use the returned `review_path` on
-`https://www.memostem.com` if needed.
+report a different current place. For an older pending-only result, give
+the confirmed count and use the returned `review_path` on the MemoStem
+website if needed.
 Report guest saves as temporary shelf saves. For a successful claim, report
-the transferred count and share the returned review link. Check the linked
-batches separately before reporting the cards’ current locations.
+`claimed_draft_count` as the transferred count. The structured result carries
+only the relative `review_path`: share a full Inbox link only when the result
+text includes one, otherwise tell the person to open that `review_path` on the
+MemoStem website. Check the linked batches separately before reporting the
+cards’ current locations.
 
 If `created` is false, report the existing batch rather than new drafts. For a
 timeout or uncertain result, retry only with the same provider, `request_id`,

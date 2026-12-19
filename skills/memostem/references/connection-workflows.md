@@ -28,7 +28,7 @@ or require account access merely to explain getting started.
 
 ## Verify the plugin connection
 
-1. Discover MemoStem's installed MCP tools and call
+1. Discover MemoStem's available MCP tools and call
    `check_memostem_connection` with `{}`. Installation, a setup link, a tool
    listing, or an open MemoStem browser tab is not a successful connection test.
 2. If the result is `status: "reconnect_pending"`, show the returned
@@ -36,26 +36,33 @@ or require account access merely to explain getting started.
    connection in MemoStem Settings. Wait for them to approve, then repeat the
    connection check. If Claude still lists only the check tool after a
    successful retry, use **Refresh tools list** in its connector settings.
-3. Require a successful result with `status: "connected"` and
+3. `status: "guest"` with empty `granted_scopes` means this client has no
+   account connection. It is not an error. For an account task, explain that
+   connecting adds no card, and after the person agrees, call
+   `connect_memostem` (or use the host's connector sign-in) so the host starts
+   OAuth. Then repeat the connection check. Do not loop on the check alone.
+4. Require a successful result with `status: "connected"` and
    `knowledge:drafts:create` in `granted_scopes` before creating account drafts.
    If this permission is absent, reconnect with that scope; do not request
    broader permissions for this task. Retrieval instead requires
    `knowledge:context:read`; status checks require `knowledge:drafts:status`.
-4. In Codex, when OAuth is missing or expired, use the installed connection's
-   login flow: `codex mcp login memostem --scopes knowledge:drafts:create`.
-   Let the user complete sign-in and consent in the OAuth page. Never ask them
-   to paste credentials, an authorization code, or tokens into the conversation.
-   Reload the plugin or start a new task if the host has not loaded its tools,
-   then repeat the connection test. In Claude Code, use `/mcp` to authenticate
-   the MemoStem connection. Other hosts use their connector's OAuth flow.
-5. If MemoStem MCP tools remain unavailable, explain the connection step and
+5. In Codex, when OAuth is missing or expired, use the existing connection's
+   built-in sign-in flow to grant the draft-creation permission. Let the user
+   complete sign-in and consent in the OAuth page. Never ask them to paste
+   credentials, an authorization code, or tokens into the conversation.
+   Reload the plugin if the host has not loaded its tools, then repeat the
+   connection test. In Claude Code, use the connector's built-in
+   authentication prompt to authenticate the MemoStem connection. Other hosts
+   use their connector's OAuth flow.
+6. If MemoStem MCP tools remain unavailable, explain the connection step and
    that no draft was confirmed. Do not replace plugin capture with browser form
    entry, a direct database write, or an invented tool result. A browser may be
    used for OAuth or the returned review page.
 
 For an unconnected client, do not require this OAuth check before guest capture.
-`check_memostem_connection` is available but requires an authenticated owner;
-its anonymous authorization challenge is not proof that guest capture failed.
+Without an account, `check_memostem_connection` returns `status: "guest"` and
+no scopes; that result (or an authorization challenge from an older server) is
+not proof that guest capture failed.
 Use the [guest shelf guide](guest-shelf-workflows.md) instead.
 
 The same intent expressed in another language is handled the same way.

@@ -1,0 +1,35 @@
+name: Skill drift
+
+# Compares the bundled skill with girapphe/memostem-plugins over the network.
+# Kept apart from CI so an upstream change never fails an unrelated pull request.
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'skills/**'
+      - 'scripts/skill-upstream.json'
+      - 'scripts/sync-skill.js'
+      - '.github/workflows/skill-drift.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - run: npm run skill:check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

@@ -1,12 +1,14 @@
 {
   "name": "@girapphe/dsh-plugin-memostem",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "MemoStem MCP server and skill for DeepSeek Harness (dsh). Experimental.",
   "keywords": ["dsh-plugin", "dsh", "memostem", "mcp", "deepseek-harness", "skill"],
   "type": "module",
   "main": "./index.js",
   "scripts": {
-    "test": "node --test test/load.test.js"
+    "test": "node --test \"test/*.test.js\"",
+    "skill:check": "node scripts/sync-skill.js",
+    "skill:sync": "node scripts/sync-skill.js --write"
   },
   "exports": {
     ".": "./index.js",
@@ -24,11 +26,14 @@
   "bugs": { "url": "https://github.com/girapphe/memostem-dsh-plugin/issues" },
   "publishConfig": { "access": "public" },
   "engines": {
-    "node": ">=22",
-    "dsh": ">=0.2.2-rc.5 <0.3.0"
+    "node": ">=24.9.0",
+    "dsh": ">=0.2.2-rc.5 <0.4.0-0"
   },
   "dsh": {
     "manifestVersion": 1,
     "bundle": { "patch": "./cordis.patch.yml" }
+  },
+  "devDependencies": {
+    "semver": "^7.8.6"
   }
 }

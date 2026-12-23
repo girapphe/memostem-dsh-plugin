@@ -5,23 +5,22 @@ metadata:
   short-description: "Save, review, and reuse knowledge with MemoStem"
 ---
 
-<!-- Copied from girapphe/memostem-plugins plugins/memostem/skills/memostem (commit bce21fd).
-     Only this "DSH host notes" section is added; keep the rest in sync with upstream. -->
-
+<!-- dsh-host-notes:start -->
 ## DSH host notes (experimental wrapper)
 
 In DeepSeek Harness (dsh) the MemoStem MCP server is registered by the
 `@girapphe/dsh-plugin-memostem` package and authenticates with the person's
-MemoStem MCP access token (credential `MEMOSTEM_MCP_TOKEN`). dsh has no host
-OAuth flow, so wherever this skill says to use `connect_memostem`, the host's
-OAuth, sign-in, or reconsent flow, instead tell the person to issue an MCP
-token with the needed scopes in MemoStem settings and save it as the dsh
-credential `MEMOSTEM_MCP_TOKEN`. Never ask the person to paste the token into
-the conversation, and never echo, log, or store it. When the MemoStem tools
-are absent, a tool returns an authorization error, or the connection check
-reports `status: "guest"` or lacks a needed scope, say the token is missing,
-expired, revoked, or lacks that scope rather than retrying. Use
-`provider: "other"` for saves from dsh.
+MemoStem MCP access token (credential `MEMOSTEM_MCP_TOKEN`), not through OAuth.
+Wherever this skill says to use `connect_memostem`, the host's OAuth, sign-in,
+or reconsent flow, instead tell the person to issue an MCP token with the
+needed scopes in MemoStem settings and save it as the dsh credential
+`MEMOSTEM_MCP_TOKEN`. Never ask the person to paste the token into the
+conversation, and never echo, log, or store it. When the MemoStem tools are
+absent, a tool returns an authorization error, or the connection check reports
+`status: "guest"` or lacks a needed scope, say the token is missing, expired,
+revoked, or lacks that scope rather than retrying. Use `provider: "other"` for
+saves from dsh.
+<!-- dsh-host-notes:end -->
 
 # MemoStem
 
@@ -62,6 +61,8 @@ arguments and limits. The rules in this file apply to every route.
 
 | User intent | Workflow and reference |
 | --- | --- |
+| Save selected text exactly as a private note | First check that `save_private_note` is listed, then use it only for a direct request to keep the named selection verbatim. Preserve the exact text; do not summarize or format it as a card. Report My Knowledge and its returned open link. For an undo request, use `undo_private_note_save` only when listed and with the matching receipt. If an optional tool is absent, explain that the capability is unavailable and do not substitute a card or summary tool. Never send a whole conversation, hidden history, or ambient files. |
+| Organize one selected private note with AI | Use [consent-based private-note organization](references/capture-workflows.md#organize-one-selected-private-note) only when the person directly asks and supplies that exact note. Suggest a title, tags, and related topic ideas from that note alone. MCP returns recommendations only; `knowledge:drafts:create` does not authorize editing an existing note. Never call `save_private_note` or create a copy. The owner reviews the exact proposed title and tags and applies them to that same note in authenticated first-party MemoStem, which preserves the body and offers version-guarded undo. If the host cannot make this change, leave the note unchanged. Never read another note or conversation history. |
 | Save a named explanation or choose ideas to keep | Apply this file's worth-keeping, writing, and consent rules, then [capture selection and payload](references/capture-workflows.md). Before account connection use the [guest shelf](references/guest-shelf-workflows.md); with an account, [verify the connection](references/connection-workflows.md#verify-the-plugin-connection). A specific save request already supplies consent. |
 | Find, compare, explain, or study existing knowledge | Use [retrieval and reuse](references/retrieval-workflows.md); read approved owner knowledge and answer in chat. |
 | Check a submitted draft or recover an uncertain save | Use [status and recovery](references/recovery-workflows.md); reuse the known batch or original request identity. |
@@ -72,6 +73,10 @@ arguments and limits. The rules in this file apply to every route.
 For a mixed request, perform the requested read first and obtain specific consent
 for any additional capture that the user has not already authorized. Never
 invent tools for approval, practice enrollment, scheduling, or background sync.
+Keep private notes separate from knowledge cards: a verbatim-note request never
+authorizes summarizing, creating a concept or flashcard, or reading saved notes.
+Summary, concept, and flashcard requests follow their own explicit capture
+intent. Never include a whole conversation or automatically practice a note.
 
 ## What is worth keeping
 

@@ -29,8 +29,8 @@ request does not authorize saving a copy, changing a card, or enrolling in pract
    identify choices with simple numbered labels, and ask which card to open.
    If the browser tool is absent, ask for a subject and use `search_knowledge`
    below; do not imply that this searches the whole library. The person can
-   also open [My Knowledge](https://www.memostem.com/my-knowledge) in a browser.
-   A link is only a navigation aid; it does not verify sign-in or access.
+   also open **My Knowledge** on the MemoStem website in a browser. Naming that
+   page is only a navigation aid; it does not verify sign-in or access.
    When the person asks how a selected card relates to others, call
    `get_card_neighborhood` with its item ID; it is a bounded, read-only page of
    confirmed relationships and inferred shared-tag connections.

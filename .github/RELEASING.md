@@ -1,5 +1,17 @@
 # Releasing to npm
 
+Pushing a version tag starts `publish.yml`, which waits for approval and then publishes to npm. For a normal release, follow the next section. The later sections describe the one-time setup, which is already in place, and matter only when you change or rebuild it.
+
+## Release a version
+
+1. In a pull request, set the new stable version with `npm version <version> --no-git-tag-version`, which updates `package.json` and `package-lock.json`. If the supported dsh range changed, update `engines.dsh`, its test, and the README together. Run `npm run skill:check` to confirm that the bundled skill is current.
+2. Merge after CI passes. The workflow refuses a commit that is not on `main` and a tag that differs from the version in `package.json`. It does not run the tests, so confirm that CI passed on the merged commit.
+3. Tag that commit and push the tag: `git tag v<version> <commit>`, then `git push origin v<version>`.
+4. Open the tag's workflow run in **Actions**. Inspect the tagged commit and `.github/workflows/publish.yml`, then choose **Review deployments → npm-publish → Approve and deploy**. Reject the deployment if the revision differs from the intended release. [Reviewing deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments)
+5. Verify the version and provenance on npm.
+
+npm never accepts the same version twice. If a release is wrong, publish a new patch version.
+
 ## Configure GitHub before enabling npm trust
 
 In the `girapphe/memostem-dsh-plugin` repository, open **Settings → Environments** and create `npm-publish`. Save and verify these settings before creating the npm trusted publisher.
@@ -30,7 +42,3 @@ When the reviewed workflow is on `main` and the first unused stable version is r
 Use `npm-publish` for the binding and remove any environment-free binding for this workflow before enabling releases. npm matches the environment claim in GitHub's OIDC token. If a tagged revision changes the workflow, omitting or changing the job environment prevents it from matching the npm binding. Referencing `npm-publish` subjects that job to the repository's protection rules. The reviewer must still verify the tagged commit and its workflow before approving. [npm trusted publishers](https://docs.npmjs.com/trusted-publishers/#for-github-actions) · [GitHub OIDC environment claims](https://docs.github.com/en/actions/reference/security/oidc#filtering-for-a-specific-environment)
 
 Complete the first successful publish within **two days** of creating the binding. If it expires before the first publish, delete the expired binding and recreate it after verifying the environment. [npm configuration expiry](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry)
-
-## Approve a release
-
-After pushing a new tag that matches the unused stable version in `package.json`, open its workflow run in **Actions**. Inspect the tagged commit and `.github/workflows/publish.yml`, then choose **Review deployments → npm-publish → Approve and deploy**. Reject the deployment if the revision differs from the intended release. Afterward, verify the version and provenance on npm. [Reviewing deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments)

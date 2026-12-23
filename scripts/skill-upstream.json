@@ -1,0 +1,18 @@
+{
+  "repository": "girapphe/memostem-plugins",
+  "path": "plugins/memostem/skills/memostem",
+  "commit": "bef6779ad293633a259f7ea60b420b43cb51e314",
+  "omitted": [
+    "agents/openai.yaml"
+  ],
+  "files": {
+    "SKILL.md": "31b931b8d4a0ecfafcc2c1dcbe27147853599b8c",
+    "references/atomic-memo-flashcard.json": "3387409cbcd1a71af07b5ce331929e8711529344",
+    "references/capture-workflows.md": "7e73d49c096f48ddad4a518f8a8d9df4f0c30680",
+    "references/connection-workflows.md": "67c65bce6e87854a923e1c05bdb8378eaffa6f4f",
+    "references/guest-shelf-workflows.md": "4aded6927176df460798d57be51dfcb031d81629",
+    "references/merge-proposal.json": "d7fab1c595bce4269ae1238dff605e796f2ab7c2",
+    "references/recovery-workflows.md": "178f37c7588ec37c8548d4b539acea7a10a2c919",
+    "references/retrieval-workflows.md": "acd4d233301ed4460665091e6bceefc22d7ea330"
+  }
+}
